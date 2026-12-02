@@ -2851,6 +2851,28 @@ test("getInvoices applies scoped pagination and default sorting", async () => {
   });
 });
 
+test("getInvoices falls back to createdAt for an unknown sort column", async () => {
+  let findManyArgs: unknown;
+  prismaMock.invoice.count = async () => 0;
+  prismaMock.invoice.findMany = async (args: unknown) => {
+    findManyArgs = args;
+    return [];
+  };
+
+  await getInvoices("5a87c29e-7f69-4ee0-b1c0-1478690fe5ab", {
+    page: 1,
+    limit: 20,
+    q: "",
+    status: undefined,
+    paymentStatus: undefined,
+    overdue: false,
+    sort: "__proto__" as never,
+    direction: "asc",
+  });
+
+  assert.deepEqual((findManyArgs as { orderBy: unknown }).orderBy, { createdAt: "asc" });
+});
+
 test("getInvoices composes search, invoice status, and payment status filters", async () => {
   let countArgs: unknown;
   let findManyArgs: unknown;
