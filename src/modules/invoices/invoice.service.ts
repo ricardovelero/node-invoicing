@@ -470,9 +470,11 @@ export const getInvoices = async (
   const where = createInvoiceListWhere(organizationId, query, now);
 
   const skip = (query.page - 1) * query.limit;
-  const orderBy = invoiceListOrderBy.get(query.sort)?.(query.direction) ?? {
-    createdAt: query.direction,
-  };
+  const buildOrderBy = invoiceListOrderBy.get(query.sort);
+  const orderBy =
+    typeof buildOrderBy === 'function'
+      ? buildOrderBy(query.direction)
+      : { createdAt: query.direction };
   const [totalCount, invoices] = await Promise.all([
     prisma.invoice.count({ where }),
     prisma.invoice.findMany({

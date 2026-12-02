@@ -49,9 +49,11 @@ export const getCatalogItems = async (
 ) => {
   const where = createCatalogItemListWhere(organizationId, query);
   const skip = (query.page - 1) * query.limit;
-  const orderBy = itemListOrderBy.get(query.sort)?.(query.direction) ?? {
-    createdAt: query.direction,
-  };
+  const buildOrderBy = itemListOrderBy.get(query.sort);
+  const orderBy =
+    typeof buildOrderBy === "function"
+      ? buildOrderBy(query.direction)
+      : { createdAt: query.direction };
   const [totalCount, items] = await Promise.all([
     prisma.catalogItem.count({ where }),
     prisma.catalogItem.findMany({
