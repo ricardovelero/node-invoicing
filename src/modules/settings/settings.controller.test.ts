@@ -614,7 +614,13 @@ test("switchOrganizationController rejects unauthorized switches", async () => {
 });
 
 test("switchOrganizationController ignores returnTo values browsers resolve off-site", async () => {
-  for (const returnTo of ["/\\evil.example", "/\t/evil.example", "https://evil.example"]) {
+  for (const returnTo of [
+    "/\\evil.example",
+    "/\t/evil.example",
+    "https://evil.example",
+    "/a/..//evil.example",
+    "/a/..\\/evil.example",
+  ]) {
     const req = createRequest({ organizationId: "not-a-uuid", returnTo });
     const res = createResponse();
 

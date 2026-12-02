@@ -175,9 +175,21 @@ const assignActiveOrganizationSession = (
 
 // Resolve like a browser would (`\` acts as `/`, tabs are dropped) and only keep same-origin paths.
 const getSafeReturnPath = (path: string | undefined) => {
-  const base = "http://localhost";
+  const base = new URL("http://localhost");
 
-  return path?.startsWith("/") && new URL(path, base).origin === base ? path : "/";
+  if (!path?.startsWith("/")) {
+    return "/";
+  }
+
+  try {
+    const resolved = new URL(path, base);
+    // Dot segments can normalize to `//host`, which a browser treats as protocol-relative.
+    return resolved.origin === base.origin && !resolved.pathname.startsWith("//")
+      ? `${resolved.pathname}${resolved.search}${resolved.hash}`
+      : "/";
+  } catch {
+    return "/";
+  }
 };
 
 const createOrganizationMembershipViews = (
