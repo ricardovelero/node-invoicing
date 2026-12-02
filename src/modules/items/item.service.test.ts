@@ -87,6 +87,26 @@ test("getCatalogItems applies scoped active pagination and default sorting", asy
   });
 });
 
+test("getCatalogItems falls back to createdAt for an unknown sort column", async () => {
+  let findManyArgs: unknown;
+  prismaMock.catalogItem.count = async () => 0;
+  prismaMock.catalogItem.findMany = async (args: unknown) => {
+    findManyArgs = args;
+    return [];
+  };
+
+  await getCatalogItems("5a87c29e-7f69-4ee0-b1c0-1478690fe5ab", {
+    page: 1,
+    limit: 20,
+    q: "",
+    archived: "active",
+    sort: "__proto__" as never,
+    direction: "asc",
+  });
+
+  assert.deepEqual((findManyArgs as { orderBy: unknown }).orderBy, { createdAt: "asc" });
+});
+
 test("getCatalogItems composes search and archived filters under the current organization", async () => {
   let countArgs: unknown;
   let findManyArgs: unknown;

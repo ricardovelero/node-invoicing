@@ -12,15 +12,17 @@ const itemFormData = (organizationId: string, data: ItemForm) => ({
   taxRateBps: percentToBasisPoints(data.taxRate),
 });
 
-const itemListOrderBy: Record<
-  ItemListSort,
-  (direction: ItemListQuery["direction"]) => Prisma.CatalogItemOrderByWithRelationInput
-> = {
-  name: (direction) => ({ name: direction }),
-  unitPriceCents: (direction) => ({ unitPriceCents: direction }),
-  taxRateBps: (direction) => ({ taxRateBps: direction }),
-  createdAt: (direction) => ({ createdAt: direction }),
-};
+const itemListOrderBy = new Map(
+  Object.entries({
+    name: (direction) => ({ name: direction }),
+    unitPriceCents: (direction) => ({ unitPriceCents: direction }),
+    taxRateBps: (direction) => ({ taxRateBps: direction }),
+    createdAt: (direction) => ({ createdAt: direction }),
+  } satisfies Record<
+    ItemListSort,
+    (direction: ItemListQuery["direction"]) => Prisma.CatalogItemOrderByWithRelationInput
+  >),
+);
 
 const createCatalogItemListWhere = (
   organizationId: string,
@@ -47,7 +49,11 @@ export const getCatalogItems = async (
 ) => {
   const where = createCatalogItemListWhere(organizationId, query);
   const skip = (query.page - 1) * query.limit;
-  const orderBy = itemListOrderBy[query.sort](query.direction);
+  const buildOrderBy = itemListOrderBy.get(query.sort);
+  const orderBy =
+    typeof buildOrderBy === "function"
+      ? buildOrderBy(query.direction)
+      : { createdAt: query.direction };
   const [totalCount, items] = await Promise.all([
     prisma.catalogItem.count({ where }),
     prisma.catalogItem.findMany({

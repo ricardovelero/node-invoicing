@@ -393,19 +393,21 @@ const replaceInvoiceLines = async (
   };
 };
 
-const invoiceListOrderBy: Record<
-  InvoiceListSort,
-  (
-    direction: InvoiceListQuery['direction'],
-  ) => Prisma.InvoiceOrderByWithRelationInput
-> = {
-  number: (direction) => ({ number: direction }),
-  issueDate: (direction) => ({ issueDate: direction }),
-  dueDate: (direction) => ({ dueDate: direction }),
-  status: (direction) => ({ status: direction }),
-  totalCents: (direction) => ({ totalCents: direction }),
-  createdAt: (direction) => ({ createdAt: direction }),
-};
+const invoiceListOrderBy = new Map(
+  Object.entries({
+    number: (direction) => ({ number: direction }),
+    issueDate: (direction) => ({ issueDate: direction }),
+    dueDate: (direction) => ({ dueDate: direction }),
+    status: (direction) => ({ status: direction }),
+    totalCents: (direction) => ({ totalCents: direction }),
+    createdAt: (direction) => ({ createdAt: direction }),
+  } satisfies Record<
+    InvoiceListSort,
+    (
+      direction: InvoiceListQuery['direction'],
+    ) => Prisma.InvoiceOrderByWithRelationInput
+  >),
+);
 
 const createInvoiceListWhere = (
   organizationId: string,
@@ -468,7 +470,11 @@ export const getInvoices = async (
   const where = createInvoiceListWhere(organizationId, query, now);
 
   const skip = (query.page - 1) * query.limit;
-  const orderBy = invoiceListOrderBy[query.sort](query.direction);
+  const buildOrderBy = invoiceListOrderBy.get(query.sort);
+  const orderBy =
+    typeof buildOrderBy === 'function'
+      ? buildOrderBy(query.direction)
+      : { createdAt: query.direction };
   const [totalCount, invoices] = await Promise.all([
     prisma.invoice.count({ where }),
     prisma.invoice.findMany({
