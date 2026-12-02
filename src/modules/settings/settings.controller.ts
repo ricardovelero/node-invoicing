@@ -183,7 +183,8 @@ const getSafeReturnPath = (path: string | undefined) => {
 
   try {
     const resolved = new URL(path, base);
-    return resolved.origin === base.origin
+    // Dot segments can normalize to `//host`, which a browser treats as protocol-relative.
+    return resolved.origin === base.origin && !resolved.pathname.startsWith("//")
       ? `${resolved.pathname}${resolved.search}${resolved.hash}`
       : "/";
   } catch {
