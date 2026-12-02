@@ -5,8 +5,9 @@ allowBuilds:
   esbuild: true
   prisma: true
 overrides:
-  # Security patches for Express's transitive request parsers.
-  'qs': 6.16.0
+  # Security patches for Express's transitive request parsers. ^6.16.1 fixes
+  # GHSA-6pq8-jhm2-2vcw (qs.stringify comma-format DoS) and satisfies body-parser 2.4.0.
+  'qs': ^6.16.1
   # 2.4.0 fixes GHSA-27r3-jxmh-p828 (DoS via trailing bytes after a compressed body).
   'body-parser': 2.4.0
   # Patch Prisma configuration for GHSA-ggr8-5vv4-36mx (recursive merge DoS).
@@ -33,3 +34,12 @@ overrides:
   # Patch transitive effect (pinned to 3.20.0 by @prisma/config) for GHSA-7589-6fvf-x4pw
   # (ReDoS in Schema.TemplateLiteral).
   'effect': ^3.22.1
+  # Patch transitive proxy-addr (via express) for GHSA-jqcg-44mw-7w3h
+  # (IP spoofing via IPv4-mapped IPv6 trust subnet).
+  'proxy-addr': ^2.0.8
+  # Patch transitive cross-spawn (via foreground-child in Prisma's local dev tooling)
+  # for GHSA-ghv9-86vm-4v8m (command injection on Windows when spawning batch files).
+  'cross-spawn': ^7.1.0
+  # Patch transitive source-map-js (via @tailwindcss/node, dev-only) for
+  # GHSA-68fv-2mgg-jv7q (event-loop DoS via indexed source-map section offsets).
+  'source-map-js': ^1.2.2
